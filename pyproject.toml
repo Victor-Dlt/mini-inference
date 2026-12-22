@@ -1,0 +1,29 @@
+[project]
+name = "inference-engine"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Victor Duault", email = "victor.duault@etu.minesparis.psl.eu" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "huggingface-hub>=2.8.0",
+    "safetensors>=0.8.0",
+    "tokenizers>=1.0.0",
+    "torch>=2.16.0",
+]
+
+[project.scripts]
+inference-engine = "inference_engine:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "transformers>=2.3.0",
+]
