@@ -9,3 +9,13 @@ wheels/
 # Virtual environments
 .venv
 *.safetensors
+
+# Model weights and tokenizer files
+/models/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# OS
+.DS_Store
