@@ -10,6 +10,8 @@ class Config:
     intermediate_size: int
     num_hidden_layers: int
     vocab_size: int
+    rms_norm_eps: float
+    rope_theta: float
 
 
 def load_config(path: str) -> Config:
@@ -22,6 +24,8 @@ def load_config(path: str) -> Config:
         intermediate_size=data["intermediate_size"],
         num_hidden_layers=data["num_hidden_layers"],
         vocab_size=data["vocab_size"],
+        rms_norm_eps=data["rms_norm_eps"],
+        rope_theta=data["rope_theta"],
     )
     return config
 

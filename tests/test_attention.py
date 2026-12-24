@@ -16,6 +16,8 @@ CONFIG = Config(
     intermediate_size=4864,
     num_hidden_layers=24,
     vocab_size=151936,
+    rms_norm_eps=1e-6,
+    rope_theta=1_000_000.0,
 )
 
 
