@@ -4,6 +4,7 @@ from torch import nn
 from inference_engine.attention import Attention
 from inference_engine.config import Config
 from inference_engine.layers import MLP, RMSNorm
+from inference_engine.rope import compute_angles
 
 
 class Block(nn.Module):
@@ -20,3 +21,22 @@ class Block(nn.Module):
         x = x + self.mlp(self.post_attention_layernorm(x))
 
         return x
+
+
+class Model(nn.Module):
+    def __init__(self, config: Config):
+        super().__init__()
+        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
+        self.layers = nn.ModuleList([Block(config) for _ in range(config.num_hidden_layers)])
+        self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
+        self.head_dim = config.hidden_size // config.num_attention_heads
+        self.rope_theta = config.rope_theta
+
+    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+        x = self.embed_tokens(token_ids)
+        angles = compute_angles(self.head_dim, x.shape[1], self.rope_theta).to(x.device)
+        for i in range(len(self.layers)):
+            x = self.layers[i](x, angles)
+        x = self.norm(x)
+
+        return x @ self.embed_tokens.weight.T
