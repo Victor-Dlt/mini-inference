@@ -2,6 +2,7 @@ import torch
 from torch import nn
 
 from inference_engine.attention import Attention
+from inference_engine.cache import KVCache
 from inference_engine.config import Config
 from inference_engine.layers import MLP, RMSNorm
 from inference_engine.rope import compute_angles
@@ -15,9 +16,11 @@ class Block(nn.Module):
         self.post_attention_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.mlp = MLP(config.hidden_size, config.intermediate_size)
 
-    def forward(self, x: torch.Tensor, angles: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self, x: torch.Tensor, angles: torch.Tensor, cache: KVCache | None = None, layer: int = 0
+    ) -> torch.Tensor:
 
-        x = x + self.self_attn(self.input_layernorm(x), angles)
+        x = x + self.self_attn(self.input_layernorm(x), angles, cache, layer)
         x = x + self.mlp(self.post_attention_layernorm(x))
 
         return x
@@ -32,11 +35,14 @@ class Model(nn.Module):
         self.head_dim = config.hidden_size // config.num_attention_heads
         self.rope_theta = config.rope_theta
 
-    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+    def forward(self, token_ids: torch.Tensor, cache: KVCache | None = None) -> torch.Tensor:
         x = self.embed_tokens(token_ids)
-        angles = compute_angles(self.head_dim, x.shape[1], self.rope_theta).to(x.device)
+        past = cache.length() if cache is not None else 0
+        angles = compute_angles(self.head_dim, past + x.shape[1], self.rope_theta).to(x.device)[
+            past:
+        ]
         for i in range(len(self.layers)):
-            x = self.layers[i](x, angles)
+            x = self.layers[i](x, angles, cache, i)
         x = self.norm(x)
 
         return x @ self.embed_tokens.weight.T

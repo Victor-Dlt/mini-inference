@@ -17,3 +17,6 @@ class KVCache:
             self.values[layer] = torch.cat([self.values[layer], v], dim=2)
 
         return self.keys[layer], self.values[layer]
+
+    def length(self) -> int:
+        return 0 if self.keys[0] is None else self.keys[0].shape[2]
