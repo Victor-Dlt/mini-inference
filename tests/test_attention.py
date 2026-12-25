@@ -1,10 +1,12 @@
 """Grouped-query attention must match the Hugging Face reference and stay causal."""
 
+import pytest
 import torch
 from transformers import Qwen2Config
 from transformers.models.qwen2.modeling_qwen2 import Qwen2Attention, Qwen2RotaryEmbedding
 
 from inference_engine.attention import Attention
+from inference_engine.cache import KVCache
 from inference_engine.config import Config
 from inference_engine.rope import compute_angles
 
@@ -54,3 +56,21 @@ def test_changing_the_future_does_not_change_the_past():
 
     torch.testing.assert_close(before[:, :6], after[:, :6])
     assert not torch.allclose(before[:, 6:], after[:, 6:])
+
+
+@pytest.mark.parametrize("chunks", [[4, 2], [5, 1], [1, 1, 1, 1, 1, 1]])
+def test_cached_attention_matches_full_pass(chunks):
+    """Feeding the words in several pieces must give the same output as all at once."""
+    torch.manual_seed(0)
+    attention, angles = Attention(CONFIG), compute_angles(64, 6, THETA)
+    x = torch.randn(2, 6, 896)
+    cache = KVCache(num_layers=1)
+
+    outputs, start = [], 0
+    for size in chunks:
+        end = start + size
+        outputs.append(attention(x[:, start:end], angles[start:end], cache, layer=0))
+        start = end
+
+    expected = attention(x, angles)
+    torch.testing.assert_close(torch.cat(outputs, dim=1), expected, atol=1e-5, rtol=1e-5)
