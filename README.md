@@ -16,7 +16,7 @@ by implementing them myself.
 - [x] Model: RMSNorm, SwiGLU, RoPE, grouped-query attention, weight loading
 - [x] Logits checked against Hugging Face, on CPU and MPS
 - [x] Greedy generation
-- [ ] KV cache
+- [x] KV cache
 - [ ] Static batching
 - [ ] INT8 and INT4 quantization
 - [ ] GPU kernels (Triton)
