@@ -49,15 +49,13 @@ class Attention(nn.Module):
         total = k.shape[2]
         past = total - seq_len
 
-        mask = torch.ones(seq_len, total, dtype=torch.bool, device=x.device).triu(past+1)
+        mask = torch.ones(seq_len, total, dtype=torch.bool, device=x.device).triu(past + 1)
 
         if pad_mask is not None:
             pad_mask = pad_mask.reshape(batch, 1, 1, total)
 
             diag = (
-                torch.ones(seq_len, total, dtype=torch.bool, device=x.device)
-                .triu(past)
-                .tril(past)
+                torch.ones(seq_len, total, dtype=torch.bool, device=x.device).triu(past).tril(past)
             )
 
             mask = mask | (~pad_mask & ~diag)
