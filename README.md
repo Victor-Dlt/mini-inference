@@ -22,8 +22,6 @@ by implementing them myself.
 - [ ] GPU kernels (Triton)
 - [ ] Benchmarks
 
-There is no KV cache yet, so every new token recomputes the whole sequence.
-
 ## Quick start
 
 Requires [uv](https://docs.astral.sh/uv/).
@@ -76,6 +74,7 @@ x = x + mlp(norm(x))
 | [`layers.py`](src/inference_engine/layers.py) | RMSNorm and the SwiGLU MLP |
 | [`rope.py`](src/inference_engine/rope.py) | Rotary position embeddings |
 | [`attention.py`](src/inference_engine/attention.py) | Causal attention, 14 query heads sharing 2 key/value heads |
+| [`cache.py`](src/inference_engine/cache.py) | Keys and values of past tokens, stored per layer |
 | [`model.py`](src/inference_engine/model.py) | One block, then the full model |
 | [`loader.py`](src/inference_engine/loader.py) | Safetensors weights into the model |
 | [`generate.py`](src/inference_engine/generate.py) | Greedy generation |
@@ -99,7 +98,21 @@ The full model is then compared using the real weights in fp32:
 
 Measured on an Apple M4 Pro with PyTorch 2.16. On the 101-token prompt, logits reach about 27, and running both models in fp64 on CPU reduces the gap to 1.8e-05, which points to rounding. The top token is the same at every position.
 
-Greedy generation gives exactly the same 30 tokens as Hugging Face on three prompts (CPU).
+Greedy generation gives exactly the same 30 tokens as Hugging Face on three prompts, with and without the KV cache (CPU).
+
+## KV cache
+
+Without a cache, every new token recomputes the whole sequence. With it, the keys and values of past
+tokens are stored, and only the new token goes through the model. The output tokens are the same.
+
+| New tokens | Without cache | With cache | Speedup |
+|---|---|---|---|
+| 50 | 27.0 tok/s | 55.4 tok/s | 2.1x |
+| 200 | 16.1 tok/s | 48.3 tok/s | 3.0x |
+| 400 | 10.2 tok/s | 48.6 tok/s | 4.8x |
+
+Apple M4 Pro, MPS, fp32, 4-token prompt, median of 3 runs. Cached runs varied by up to about 40%
+between the fastest and the slowest, so read these as orders of magnitude.
 
 ## Tests
 
