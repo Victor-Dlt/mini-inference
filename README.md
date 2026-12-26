@@ -17,7 +17,7 @@ by implementing them myself.
 - [x] Logits checked against Hugging Face, on CPU and MPS
 - [x] Greedy generation
 - [x] KV cache
-- [ ] Static batching
+- [x] Static batching
 - [ ] INT8 and INT4 quantization
 - [ ] GPU kernels (Triton)
 - [ ] Benchmarks
