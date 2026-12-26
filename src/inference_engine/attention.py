@@ -19,7 +19,12 @@ class Attention(nn.Module):
         self.o_proj = nn.Linear(config.hidden_size, config.hidden_size, bias=False)
 
     def forward(
-        self, x: torch.Tensor, angles: torch.Tensor, cache: KVCache | None = None, layer: int = 0
+        self,
+        x: torch.Tensor,
+        angles: torch.Tensor,
+        cache: KVCache | None = None,
+        layer: int = 0,
+        pad_mask: torch.Tensor | None = None,
     ) -> torch.Tensor:
         q = self.q_proj(x)
         k = self.k_proj(x)
@@ -44,7 +49,19 @@ class Attention(nn.Module):
         total = k.shape[2]
         past = total - seq_len
 
-        mask = torch.ones(seq_len, total, dtype=torch.bool, device=x.device).triu(1 + past)
+        mask = torch.ones(seq_len, total, dtype=torch.bool, device=x.device).triu(past+1)
+
+        if pad_mask is not None:
+            pad_mask = pad_mask.reshape(batch, 1, 1, total)
+
+            diag = (
+                torch.ones(seq_len, total, dtype=torch.bool, device=x.device)
+                .triu(past)
+                .tril(past)
+            )
+
+            mask = mask | (~pad_mask & ~diag)
+
         scores = scores.masked_fill(mask, float("-inf"))
 
         weights = torch.softmax(scores, dim=-1)
